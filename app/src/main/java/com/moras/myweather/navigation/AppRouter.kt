@@ -1,11 +1,14 @@
 package com.moras.myweather.navigation
 
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -24,6 +27,19 @@ fun AppRouter(
     val navController =
         rememberNavController()
     val weatherState by viewModel.state.collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { message ->
+            Toast.makeText(
+                context,
+                message,
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
     Scaffold(
         topBar = {
             AppTopBar(searchClicked = viewModel::openSearchDialog)
@@ -45,7 +61,7 @@ fun AppRouter(
                     ),
                     state = weatherState,
                     onCityChanged = viewModel::onCityChanged,
-                    searchWeather = viewModel::searchWeather
+                    searchWeather = viewModel::loadWeather
                 )
             }
             composable("explore") {

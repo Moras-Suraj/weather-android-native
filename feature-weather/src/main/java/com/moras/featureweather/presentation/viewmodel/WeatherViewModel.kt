@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.moras.domain.result.Result
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 @HiltViewModel
 class WeatherViewModel @Inject
@@ -21,8 +24,10 @@ constructor(
         MutableStateFlow<WeatherUiState>(
             WeatherUiState()
         )
-
     val state = _state.asStateFlow()
+
+    private val _events = MutableSharedFlow<String>()
+    val events = _events.asSharedFlow()
 
 
     init {
@@ -41,12 +46,27 @@ constructor(
             }
             runCatching {
                 getCurrentWeather(city)
-            }.onSuccess { weather ->
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        weather = weather
-                    )
+            }.onSuccess { result ->
+                when (result){
+                    is Result.Success -> {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                showSearchDialog = false,
+                                weather = result.data
+                            )
+                        }
+                    }
+
+                    is Result.Error -> {
+                        _state.update {
+                            it.copy(
+                                isLoading = false,
+                                showSearchDialog = false,
+                            )
+                        }
+                        _events.emit("Searching Failed for $city")
+                    }
                 }
             }.onFailure { error ->
                 _state.update {
@@ -74,31 +94,6 @@ constructor(
             it.copy(
                 cityInput = city
             )
-        }
-    }
-
-    fun searchWeather(
-        city: String
-    ) {
-
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    isLoading = true,
-                )
-            }
-
-            val weather =
-                getCurrentWeather(city)
-
-            _state.update {
-
-                it.copy(
-                    weather = weather,
-                    isLoading = false,
-                    showSearchDialog = false
-                )
-            }
         }
     }
 }

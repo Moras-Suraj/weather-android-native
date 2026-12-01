@@ -12,13 +12,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import com.moras.domain.result.Result
 
-class WeatherRepositoryImpl  @Inject constructor(
+class WeatherRepositoryImpl @Inject constructor(
     private val api: WeatherApi,
     private val dao: WeatherDao
 ) : WeatherRepository {
 
-    override suspend fun getCurrentWeather(city: String): Weather {
+    override suspend fun getCurrentWeather(city: String): Result<Weather> {
 
         try {
 
@@ -29,7 +30,7 @@ class WeatherRepositoryImpl  @Inject constructor(
 
             dao.insert(response.toDomain().toEntity())
 
-            return response.toDomain()
+            return Result.Success(response.toDomain())
 
         } catch (e: Exception) {
 
@@ -37,10 +38,9 @@ class WeatherRepositoryImpl  @Inject constructor(
                 dao.observeWeather(city).first()
 
             if (cachedData != null) {
-                return cachedData.toDomain()
+                return Result.Success(cachedData.toDomain())
             }
-
-            throw e
+            return Result.Error(e.message.toString())
         }
     }
 

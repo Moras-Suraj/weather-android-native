@@ -1,6 +1,5 @@
-package com.moras.core.di
+package com.moras.data.di
 
-import com.moras.core.common.NetworkConstants
 import com.moras.data.remote.api.WeatherApi
 import dagger.Module
 import dagger.Provides
@@ -32,7 +31,7 @@ object NetworkModule {
     ): Retrofit {
 
         return Retrofit.Builder()
-            .baseUrl(NetworkConstants.BASE_URL)
+            .baseUrl("https://api.openweathermap.org/data/2.5/")
             .client(client)
             .addConverterFactory(
                 GsonConverterFactory.create()
